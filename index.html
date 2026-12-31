@@ -64,6 +64,7 @@ button:disabled{opacity:.4;cursor:default}
   <div class="row"><button id="signin" class="primary" type="submit">Sign in</button><button id="signup" type="button">Create account</button></div>
   </form>
   <button id="forgot" type="button">Forgot password?</button>
+  <p style="margin:14px 0 0"><button id="demobtn" type="button">Look around with sample data</button></p>
   <p class="msg" id="authmsg"></p>
 </section>
 <section class="card" id="reset" hidden>
@@ -387,7 +388,7 @@ const C4IDS=C4.flatMap(d=>d[1].map(x=>x[0]));
 const DONEWORD='4 FOR 4';
 const SB_URL='https://sxtaqcfjndoiolrgxyzt.supabase.co',SB_KEY='sb_publishable_iWMHRYbJ9POpznopgTLZuA_Ip_Ogj0w';
 const sb=window.supabase&&window.supabase.createClient?window.supabase.createClient(SB_URL,SB_KEY):null;
-let USER=null;
+let USER=null,DEMO=false;
 const $=id=>document.getElementById(id);
 const blank=()=>({i:0,answers:[],done:false});
 let S={view:'home',type:null,d:{mega:blank(),gratitude:blank()},history:[],core:{},c4day:null,hist:null};
@@ -414,6 +415,7 @@ function setStatus(s,bad){const e=$('status');e.textContent=s;e.className=bad?'b
 const NOTSAVED='NOT SAVED. Check your connection.';
 function pushDraft(t,d){
   d=d||S.d[t];
+  if(DEMO){if(!d.rid&&d.answers.some(x=>x&&String(x).trim())){d.rid='demo'+Date.now();d.at=new Date().toISOString();}setStatus('Demo. Nothing is saved.');return Promise.resolve();}
   if(!USER||!sb)return Promise.resolve();
   if(!d.rid&&!d.answers.some(x=>x&&String(x).trim()))return Promise.resolve();
   setStatus('Saving...');
@@ -430,6 +432,7 @@ function queueDraft(t){clearTimeout(timers[t]);timers[t]=setTimeout(()=>pushDraf
 function flushDraft(t){clearTimeout(timers[t]);return pushDraft(t);}
 function save(){if(S.view==='run'&&S.type)queueDraft(S.type);}
 function saveCore(day){
+  if(DEMO)return setStatus('Demo. Nothing is saved.');
   if(!USER||!sb)return;
   setStatus('Saving...');
   chain=chain.then(async()=>{
@@ -479,7 +482,7 @@ function stackWin(t,d){
   celebrate(STACKS[t].name+' #'+n,'Stacked','You did the work.',String(d.answers[t==='mega'?34:6]||'').trim()?'\u201C'+String(d.answers[t==='mega'?34:6]).trim()+'\u201D':'');
 }
 function setBody(id,n){$(id).setAttribute('y',String(n?420-52.5*n-14:440));}
-function firstName(){const e=(USER&&USER.email)||'';const n=e.split('@')[0].split(/[._\-+0-9]/)[0];return n?n.charAt(0).toUpperCase()+n.slice(1):'';}
+function firstName(){if(DEMO)return '';const e=(USER&&USER.email)||'';const n=e.split('@')[0].split(/[._\-+0-9]/)[0];return n?n.charAt(0).toUpperCase()+n.slice(1):'';}
 function renderHome(){
   const now=new Date(),today=iso(now),hr=now.getHours();
   const g=$('greet');g.textContent=(hr<12?'Good morning':hr<18?'Good afternoon':'Good evening')+(firstName()?', ':'');
@@ -836,7 +839,7 @@ $('hdel').onclick=()=>{
   if(b.dataset.sure){
     const gone=S.hist;S.history=S.history.filter(x=>x.id!==gone);
     Object.keys(S.d).forEach(t=>{if(S.d[t].rid===gone)S.d[t]=blank();});
-    if(sb){setStatus('Saving...');chain=chain.then(async()=>{const r=await sb.from('stacks').delete().eq('id',gone);if(r.error)setStatus(NOTSAVED,true);else setStatus('Saved');}).catch(()=>setStatus(NOTSAVED,true));}
+    if(sb&&!DEMO){setStatus('Saving...');chain=chain.then(async()=>{const r=await sb.from('stacks').delete().eq('id',gone);if(r.error)setStatus(NOTSAVED,true);else setStatus('Saved');}).catch(()=>setStatus(NOTSAVED,true));}
     S.hist=null;S.view='history';save();render();
   }else{b.dataset.sure='1';b.textContent='Tap again to delete for good';}
 };
@@ -893,11 +896,36 @@ $('resetform').addEventListener('submit',async e=>{
   $('reset').hidden=true;
   const s=await sb.auth.getSession();if(s.data.session)enter(s.data.session.user);
 });
-$('signout').onclick=async()=>{if(S.type)await flushDraft(S.type);await chain;await sb.auth.signOut();};
+function startDemo(){
+  DEMO=true;USER={id:'demo',email:''};
+  const now=new Date(),ago=n=>addDays(now,-n).toISOString();
+  const mk=(id,t,title,area,who,story,lesson,action,n)=>{const Q=STACKS[t].Q,A=Q.map(()=>'Sample answer. In your own account this is what you wrote.');
+    A[0]=title;A[1]=area;A[2]=who;
+    if(t==='mega'){A[3]='How it was handled';A[4]='Angry. Frustrated. Small.';A[11]=story;A[15]='No';A[16]='No';A[18]='To lead with certainty and be heard.';A[21]='I am the one not showing up.';A[23]='The opposite is just as true.';A[25]='We say the hard things out loud and move forward.';A[27]='No';A[28]='No';A[29]='Yes';A[30]='Yes';A[31]='desired';A[34]=lesson;A[39]='I was waiting on someone else to give me what only I can create.';A[41]='Clear. Calm. Ready.';A[42]=action;}
+    else{A[3]=story;A[4]='Blessed. Love. Connection.';A[6]=lesson;A[7]=action;}
+    return {id:id,type:t,at:ago(n),answers:A};};
+  const all=['fitness','fuel','meditation','memoirs','person1','person2','discover','declare'],core={};
+  for(let k=1;k<=8;k++){const o={};(k===1||k===2||k===4?all:all.slice(0,6)).forEach(x=>o[x]=1);core[iso(addDays(now,-k))]=o;}
+  core[iso(now)]={fitness:1,fuel:1,meditation:1,memoirs:1,person1:1};
+  S={view:'home',type:null,hist:null,c4day:null,core:core,
+    d:{mega:{i:4,answers:['The Offer That Fell Through','Business','The buyer','They went silent after the inspection'],done:false,rid:'demo-draft',at:now.toISOString()},gratitude:blank()},
+    history:[mk('d1','mega','The Deal That Almost Broke Me','Business','Sarah','Sarah does not respect me or the work I put in.','Respect is not something I wait for. It is something I bring into the room first.','Call Sarah before 9 a.m. tomorrow and own my part.',1),
+      mk('d2','gratitude','Presence','Balance','My wife','She stayed up with me last night and just listened.','The people who love me are not waiting for me to be finished. They want me now.','Presence is the gift. I do not have to fix anything to be worthy of it.',3),
+      mk('d3','mega','The Listing I Lost','Business','The seller','They chose someone else because I was not good enough.','Losing the listing did not make me less. Hiding from the call would have.','Ask the seller what tipped the decision.',9),
+      mk('d4','mega','Monday Meeting','Business','My partner','He never listens to what I bring.','Clarity is kindness. Say the hard thing early.','Put the hard item first on the agenda.',16)]};
+  $('auth').hidden=true;$('reset').hidden=true;$('app').hidden=false;$('who').hidden=false;
+  $('whoemail').textContent='Sample data';$('signout').textContent='Exit demo';
+  $('testnote').textContent='Demo with sample data. Nothing here is real and nothing is saved.';
+  render();setStatus('Demo. Nothing is saved.');
+}
+$('demobtn').onclick=()=>{location.hash='demo';startDemo();};
+$('signout').onclick=async()=>{if(DEMO){location.hash='';location.reload();return;}if(S.type)await flushDraft(S.type);await chain;await sb.auth.signOut();};
 addEventListener('pagehide',()=>{if(S.view==='run'&&S.type){keep();flushDraft(S.type);}});
-if(!sb){$('auth').hidden=false;authMsg('The sign-in service did not load. Check your connection and refresh.');}
-else sb.auth.onAuthStateChange((event,session)=>{
+if(location.hash==='#demo')startDemo();
+else if(!sb){$('auth').hidden=false;authMsg('The sign-in service did not load. Check your connection and refresh.');}
+if(sb)sb.auth.onAuthStateChange((event,session)=>{
   setTimeout(()=>{
+    if(DEMO)return;
     if(event==='PASSWORD_RECOVERY'){$('auth').hidden=true;$('app').hidden=true;$('reset').hidden=false;return;}
     if(session&&session.user){if(event!=='TOKEN_REFRESHED'&&event!=='USER_UPDATED'&&$('reset').hidden)enter(session.user);}
     else showAuth(event==='SIGNED_OUT'?'You are signed out.':'');
