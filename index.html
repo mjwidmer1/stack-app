@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stacks | The Infinite Collective</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#f2f2f2;--card:#fff;--ink:#111;--mute:#666;--line:#d9d9d9;--accent:#C8102E;--link:#C8102E;--pick:#FBE9EB}
+@media (prefers-color-scheme:dark){:root{--bg:#0c0c0c;--card:#1a1a1a;--ink:#f2f2f2;--mute:#a3a3a3;--line:#333;--link:#f0506a;--pick:#3a1419}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 18px 60px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:11px 18px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+[hidden]{display:none!important}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#top{background:#111;color:#fff;border-bottom:3px solid #C8102E}
+#top div{max-width:720px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+#top img{height:40px;width:auto;display:block}
+#top button{background:transparent;color:#fff;border-color:#555;padding:6px 12px;font-size:14px}
+#top span{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#whoemail{font-size:12px;color:#bbb;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#status{font-size:12px;color:#9c9}
+#status.bad{color:#ff6b81;font-weight:700}
+</style>
+<div id="top"><div><img src="logo_white.png" alt="The Infinite Collective"><span><span id="status"></span><span id="who" hidden><span id="whoemail"></span><button id="signout">Sign out</button></span><button id="homebtn" hidden>Home</button></span></div></div>
+<main>
+<style>
+#auth h2,#reset h2{margin:0 0 4px}
+#auth .sub,#reset .sub{color:var(--mute);margin:0 0 16px}
+.fld{display:block;font-size:14px;font-weight:600;margin:0 0 12px}
+.fld input{display:block;width:100%;margin-top:4px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+#forgot{border:0;background:none;color:var(--link);padding:10px 0 0;font-size:14px}
+.msg{margin:12px 0 0;font-size:15px;min-height:22px}
+</style>
+<section class="card" id="auth" hidden>
+  <h2>Sign in</h2>
+  <p class="sub">Your Stacks and Core 4 are private to your account.</p>
+  <form id="authform">
+  <label class="fld">Email<input id="email" type="email" autocomplete="email" required></label>
+  <label class="fld">Password<input id="pw" type="password" autocomplete="current-password" minlength="8" required></label>
+  <div class="row"><button id="signin" class="primary" type="submit">Sign in</button><button id="signup" type="button">Create account</button></div>
+  </form>
+  <button id="forgot" type="button">Forgot password?</button>
+  <p class="msg" id="authmsg"></p>
+</section>
+<section class="card" id="reset" hidden>
+  <h2>Choose a new password</h2>
+  <p class="sub">At least 8 characters.</p>
+  <form id="resetform">
+  <label class="fld">New password<input id="newpw" type="password" autocomplete="new-password" minlength="8" required></label>
+  <button class="primary" type="submit">Save password</button>
+  </form>
+  <p class="msg" id="resetmsg"></p>
+</section>
+<div id="app" hidden>
+<style>
+#head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px}
+#head h1{font-size:20px;margin:0;letter-spacing:.04em;text-transform:uppercase}
+#count{color:var(--mute);font-size:14px}
+#bar{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:20px}
+#fill{height:100%;width:0;background:var(--accent);transition:width .2s}
+</style>
+<div id="head"><h1 id="title">Stacks</h1><span id="count"></span></div>
+<div id="bar"><div id="fill"></div></div>
+
+<style>
+#picks{display:grid;gap:10px}
+#picks button{text-align:left;padding:16px;border-left:4px solid var(--accent)}
+#picks b{display:block;font-size:18px}
+#picks small{color:var(--mute)}
+#testnote{color:var(--mute);font-size:13px;margin:16px 0 0}
+</style>
+<section id="home" hidden><div id="picks"></div>
+<p id="testnote">Everything you enter is saved to your account. Only you can open it.</p></section>
+
+<style>
+#section{color:var(--link);font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 8px;font-weight:600}
+#q{font-size:20px;font-weight:600;margin:0 0 16px;white-space:pre-wrap;overflow-wrap:anywhere}
+#a{width:100%;min-height:150px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;resize:vertical}
+#choices{display:grid;gap:10px}
+#choices button{text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
+#choices button.on{border-color:var(--accent);background:var(--pick);box-shadow:0 0 0 1px var(--accent)}
+#choices.two{grid-template-columns:1fr 1fr}
+#choices.two button{text-align:center;font-weight:600;padding:16px}
+#choices b{display:block;font-size:13px;letter-spacing:.06em;color:var(--mute);margin-bottom:2px}
+#help{margin:0 0 16px;color:var(--mute);font-size:15px}
+#help summary{cursor:pointer;color:var(--link)}
+#help p{margin:8px 0 0;white-space:pre-wrap}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:18px}
+#hint{color:var(--mute);font-size:13px;margin-top:10px}
+</style>
+<section class="card" id="run" hidden>
+  <p id="section"></p>
+  <p id="q"></p>
+  <details id="help" hidden><summary>What does this mean?</summary><p id="helptext"></p></details>
+  <textarea id="a" aria-label="Your answer"></textarea>
+  <div id="choices" hidden></div>
+  <div class="nav"><button id="back">Back</button><button id="next" class="primary">Next</button></div>
+  <div id="hint">Tip: Ctrl+Enter (or Cmd+Enter) moves to the next question.</div>
+</section>
+
+<style>
+.rv h2{margin:0 0 4px}
+.rv .sub{color:var(--mute);margin:0 0 16px}
+.review div{padding:12px 0;border-top:1px solid var(--line)}
+.review p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.review .rq{font-weight:600}
+.review .ra{margin-top:4px}
+</style>
+<section class="card rv" id="done" hidden>
+  <h2 id="dtitle"></h2>
+  <p class="sub">Stack complete and saved to My Stacks.</p>
+  <div class="row" style="margin:0 0 14px"><button id="edit">Go back and edit</button><button id="copy">Copy whole Stack</button><button id="pdf">Download PDF</button><button id="fresh" class="primary">Start a new one</button></div>
+  <div class="review" id="review"></div>
+</section>
+
+<style>
+#hlist{display:grid;gap:8px}
+#hlist button{text-align:left}
+#hlist b{display:block}
+#hlist small{color:var(--mute)}
+#hempty{color:var(--mute);margin:0}
+</style>
+<section class="card" id="history" hidden><p id="hempty">No saved Stacks yet. Finish a Stack and it shows up here.</p><div id="hlist"></div></section>
+<section class="card rv" id="hview" hidden>
+  <h2 id="htitle"></h2>
+  <p class="sub" id="hsub"></p>
+  <div class="row" style="margin:0 0 14px"><button id="hback">Back to My Stacks</button><button id="hcopy">Copy whole Stack</button><button id="hpdf">Download PDF</button><button id="hdel">Delete</button></div>
+  <div class="review" id="hreview"></div>
+</section>
+
+<style>
+#c4top{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#111;color:#fff;border-radius:14px 14px 0 0;padding:14px 18px}
+#c4score{font-size:34px;font-weight:700;line-height:1}
+#c4score small{font-size:16px;color:#aaa;font-weight:400}
+#c4date{text-align:right;font-size:14px;color:#ccc}
+#c4date b{display:block;color:#fff;font-size:16px}
+#c4days{display:grid;grid-template-columns:auto repeat(7,1fr) auto;gap:6px;align-items:center;background:#1d1d1d;padding:10px 12px}
+#c4days button{padding:6px 0;border-radius:50px;background:#2c2c2c;color:#bbb;border-color:#444;font-size:13px}
+#c4days button.sel{background:#fff;color:#111;font-weight:700}
+#c4days button.full{border-color:#C8102E;box-shadow:inset 0 0 0 2px #C8102E}
+#c4days .wk{padding:6px 10px}
+#c4body{display:grid;grid-template-columns:1fr 150px;gap:14px;padding:16px;background:var(--card);border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px}
+@media (max-width:520px){#c4body{grid-template-columns:1fr}#fig{max-width:170px;margin:0 auto}}
+.dom{display:grid;grid-template-columns:104px 1fr 1fr;gap:6px;margin-bottom:8px;align-items:stretch}
+.dom span{display:flex;align-items:center;font-weight:700;letter-spacing:.05em;font-size:14px}
+.dom button{padding:12px 6px;font-size:14px;font-weight:600}
+.dom button small{display:block;font-weight:400;color:var(--mute);font-size:11px}
+.dom button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.dom button.on small{color:#fbd}
+#fig{background:#111;border-radius:12px;padding:10px;text-align:center}
+#fig svg{width:100%;height:auto;display:block}
+#fig .p{fill:#2e2e2e;stroke:#2e2e2e;transition:fill .3s,stroke .3s}
+#fig .p.on{fill:#C8102E;stroke:#C8102E;filter:drop-shadow(0 0 5px #ff3355)}
+#figword{color:#fff;font-weight:700;letter-spacing:.12em;font-size:14px;min-height:22px}
+#wk{margin-top:14px}
+#wk h3{margin:0 0 2px;font-size:15px;letter-spacing:.06em;text-transform:uppercase}
+#wktotal{font-size:26px;font-weight:700}
+#wktotal small{font-size:15px;color:var(--mute);font-weight:400}
+#wkbars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:90px;margin-top:10px}
+#wkbars div{background:var(--line);border-radius:4px 4px 0 0;position:relative;height:100%}
+#wkbars i{position:absolute;left:0;right:0;bottom:0;background:var(--accent);border-radius:4px 4px 0 0}
+#wklabels{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;text-align:center;font-size:12px;color:var(--mute);margin-top:4px}
+</style>
+<section id="core4" hidden>
+  <div id="c4top"><div id="c4score"></div><div id="c4date"></div></div>
+  <div id="c4days"></div>
+  <div id="c4body">
+    <div id="c4rows"></div>
+    <div id="fig">
+      <svg viewBox="0 0 200 360" role="img" aria-label="Body figure that lights up as Core 4 items are completed">
+        <line id="p0" class="p" x1="84" y1="236" x2="76" y2="340" stroke-width="30" stroke-linecap="round"/>
+        <line id="p1" class="p" x1="116" y1="236" x2="124" y2="340" stroke-width="30" stroke-linecap="round"/>
+        <path id="p2" class="p" d="M72 196 L128 196 L134 226 L66 226 Z" stroke-width="6" stroke-linejoin="round"/>
+        <path id="p3" class="p" d="M69 146 L131 146 L128 190 L72 190 Z" stroke-width="6" stroke-linejoin="round"/>
+        <path id="p4" class="p" d="M62 78 Q100 66 138 78 L132 140 L68 140 Z" stroke-width="6" stroke-linejoin="round"/>
+        <line id="p5" class="p" x1="50" y1="90" x2="24" y2="186" stroke-width="22" stroke-linecap="round"/>
+        <line id="p6" class="p" x1="150" y1="90" x2="176" y2="186" stroke-width="22" stroke-linecap="round"/>
+        <circle id="p7" class="p" cx="100" cy="36" r="24" stroke-width="4"/>
+      </svg>
+      <div id="figword"></div>
+    </div>
+  </div>
+  <div class="card" id="wk"><h3>This week</h3><div id="wktotal"></div><div id="wkbars"></div><div id="wklabels"></div></div>
+</section>
+
+<style>
+#guide h2{font-size:18px;margin:20px 0 6px}
+#guide h2:first-of-type{margin-top:0}
+#guide p,#guide li{margin:0 0 8px}
+#guide ul{padding-left:20px;margin:0}
+#guide .draft{background:var(--pick);border-radius:8px;padding:10px 12px;font-size:14px}
+</style>
+<section class="card" id="guide" hidden>
+  <p class="draft"><b>Draft.</b> Claude wrote this as a placeholder so the page is not empty. Mike is the trainer and will replace it with his own teaching.</p>
+  <h2>What a Stack is</h2>
+  <p>A Stack is a set of questions you answer in writing when something has you stirred up. It walks you from the raw feeling, to the facts, to the story you are telling yourself, to a story you choose on purpose, and ends with a lesson and one action.</p>
+  <h2>Which Stack to run</h2>
+  <ul><li><b>Mega Stack</b> (43 questions): when someone or something has triggered you and you need to get clear.</li>
+  <li><b>Gratitude Stack</b> (8 questions): when you want to lock in something good and pull the lesson out of it.</li></ul>
+  <h2>How to get the most out of it</h2>
+  <ul><li><b>Do not filter the vent.</b> Questions 6 to 10 are for you only. Say what you really think.</li>
+  <li><b>Facts are what a camera would record.</b> The story is what you made it mean.</li>
+  <li><b>Write the story in one sentence.</b> It gets repeated back to you many times, so a short, sharp story works best.</li>
+  <li><b>The four versions:</b> Original (what you first said), Me (turn it on yourself), Opposite (flip it), Desired (the way you want it to be). You look for evidence for each, then choose one.</li>
+  <li><b>End with one action.</b> A Stack is not finished until you know the one thing you will do.</li></ul>
+  <h2>Core 4</h2>
+  <p>Eight daily items, half a point each, four points a day, 28 a week. Body: Fitness and Fuel. Being: Meditation and Memoirs. Balance: Person 1 and Person 2. Business: Discover and Declare.</p>
+</section>
+</div>
+</main>
+
+<script>
+const CORE4=['Body','Being','Balance','Business'],YN=['Yes','No'];
+const STORIES=[['original','Original Story','originalStory'],['me','Me Version','meVersion'],['opposite','Opposite Version','oppositeVersion'],['desired','Desired Version','desiredVersion']];
+const STACKS={
+mega:{name:'Mega Stack',choose:31,
+SECTIONS:[[0,'Setup'],[5,'Vent'],[10,'Facts vs Story'],[18,'What You Want'],[21,'Four Versions of the Story'],[27,'Test Each Story'],[31,'Choose'],[34,'Lesson and Core 4'],[39,'Land It']],
+OPTS:{1:CORE4,15:YN,16:YN,27:YN,28:YN,29:YN,30:YN},
+HELP:{
+21:'The ME Version turns the story back on you. Take the other person out and put yourself in.\nExample: "She does not respect me" becomes "I do not respect me."',
+23:'The OPPOSITE Version flips the story to its direct opposite.\nExample: "She does not respect me" becomes "She does respect me."',
+25:'The DESIRED Version is the story the way you want it to be.\nExample: "She does not respect me" becomes "We respect each other."'
+},
+Q:[
+'What are you going to title this Mega Stack?',
+'What area of the CORE 4 are you triggered by?',
+'Who or what are you stacking?',
+'What about {{person}} are you stacking?',
+'What feelings best describe your current state of being?',
+'In this moment, why has {{person}} triggered you to feel {{feelings}}?',
+'In this moment, if you could scream at {{person}}, what would you say?',
+'In this moment, if you could force {{person}} to think, say, feel, or do anything, what would it be?',
+'In this moment, with no filter nor constraints, what do you truly think about {{person}}?',
+"In this moment, what is it that you don't ever want to experience in the future with {{person}}?",
+'What are the facts about the situation that triggered you?',
+"What is the story, created by the trigger, that you're telling yourself and others?",
+'Describe the feelings that arise for you when you tell yourself: "{{originalStory}}".',
+'Describe the specific thoughts or desired actions that arise for you when you tell yourself: "{{originalStory}}".',
+'You said: "{{originalStory}}". What evidence do you have to prove this story is absolutely true?',
+'You said your story is: "{{originalStory}}". Is this true?',
+'Your story is: "{{originalStory}}". Are you 100% sure this is true?',
+'What might be possible for you in this situation if this story was false?',
+'Regardless of this emotional trigger with {{person}} and the current story about it, what do you truly want for YOU in this situation?',
+'What do you want for {{person}} in this situation?',
+'What do you want for YOU and {{person}} in this situation?',
+'Your Original Story is "{{originalStory}}". What is the ME Version?',
+'Your ME Version is "{{meVersion}}". What evidence do you have to prove this ME Version is TRUE?',
+'Your Original Story is "{{originalStory}}". What is the OPPOSITE Version?',
+'Your OPPOSITE Version is "{{oppositeVersion}}". What evidence do you have to prove this OPPOSITE Version is TRUE?',
+'Your Original Story is "{{originalStory}}". What is the DESIRED Version?',
+'Your DESIRED Version is "{{desiredVersion}}". What evidence do you have to prove this DESIRED Version is TRUE?',
+'Your Original Story is "{{originalStory}}". What you wanted was: {{whatYouWant}}. Will the ORIGINAL story give you what you want?',
+'Your Me Story is {{meVersion}}. What you wanted was {{whatYouWant}}. Will the ME Version of the story give you what you want?',
+'Your Opposite Story is {{oppositeVersion}}. What you wanted was {{whatYouWant}}. Will the OPPOSITE Version of the story give you what you want?',
+'Your Desired Story is {{desiredVersion}}. What you wanted was {{whatYouWant}}. Will the Desired Story give you what you want?',
+'Now, which version of the story are you choosing? You said you wanted: {{whatYouWant}}.',
+'Why are you choosing this story?',
+'What triggered you about {{person}} was: {{triggerDesc}}. You said you wanted: {{whatYouWant}}. The story you chose is: {{chosenVersion}}. Why has this trigger been positive?',
+'What is the lesson you learned from this trigger?',
+'How does the lesson "{{lesson}}" apply to your BODY domain?',
+'How does the lesson "{{lesson}}" apply to your BEING domain?',
+'How does the lesson "{{lesson}}" apply to your BALANCE domain?',
+'How does the lesson "{{lesson}}" apply to your BUSINESS domain?',
+"What is the most significant insight/revelation you're leaving this stack with?",
+'Why do you feel that this insight/revelation is significant?',
+'What best describes your current state of being?',
+'Based on your lesson or revelation, what is the one action that you will take that will move you forward?'
+]},
+gratitude:{name:'Gratitude Stack',choose:-1,SECTIONS:[[0,'Gratitude']],OPTS:{1:CORE4},HELP:{},
+Q:[
+'What are you going to title this Gratitude Stack?',
+'What domain of the CORE 4 are you stacking?',
+'Who has triggered you in this domain to feel grateful?',
+"What is the story you're telling yourself right now about what happened?",
+"What are the connected feelings of gratitude that you're experiencing because of this story?",
+'What initial desires or actions do you notice rise for you with these feelings?',
+"As you sit back and survey the connected feelings of gratitude you're having in this moment, what is the singular simple lesson on life you're learning from this gratitude stack?",
+'Armed with this lesson of gratitude, what are your final INSIGHTS or REVELATIONS as you conclude this stack?'
+]}};
+const C4=[['BODY',[['fitness','Fitness','Sweat'],['fuel','Fuel','Eat clean']]],['BEING',[['meditation','Meditation','Get quiet'],['memoirs','Memoirs','Journal']]],['BALANCE',[['person1','Person 1','Appreciate'],['person2','Person 2','Appreciate']]],['BUSINESS',[['discover','Discover','Learn'],['declare','Declare','Teach it']]]];
+const C4IDS=C4.flatMap(d=>d[1].map(x=>x[0]));
+const DONEWORD='4 FOR 4';
+const SB_URL='https://sxtaqcfjndoiolrgxyzt.supabase.co',SB_KEY='sb_publishable_iWMHRYbJ9POpznopgTLZuA_Ip_Ogj0w';
+const sb=window.supabase&&window.supabase.createClient?window.supabase.createClient(SB_URL,SB_KEY):null;
+let USER=null;
+const $=id=>document.getElementById(id);
+const blank=()=>({i:0,answers:[],done:false});
+let S={view:'home',type:null,d:{mega:blank(),gratitude:blank()},history:[],core:{},c4day:null,hist:null};
+const T=()=>STACKS[S.type],D=()=>S.d[S.type];
+const isChoice=(t,i)=>i===STACKS[t].choose||i in STACKS[t].OPTS;
+
+function vars(t,A){
+  if(t!=='mega')return {};
+  const a=n=>(A[n]||'').trim();
+  const v={person:a(2),triggerDesc:a(3),feelings:a(4),originalStory:a(11),whatYouWant:a(18),meVersion:a(21),oppositeVersion:a(23),desiredVersion:a(25),lesson:a(34)};
+  const pick=STORIES.find(s=>s[0]===A[31]);
+  v.chosenVersion=pick?v[pick[2]]:'';
+  return v;
+}
+function fill(q,t,A){const v=vars(t,A);return q.replace(/{{(\w+)}}/g,(m,k)=>v[k]||'');}
+function shown(n,t,A){
+  if(n!==STACKS[t].choose)return A[n]||'';
+  const pick=STORIES.find(s=>s[0]===A[n]);
+  return pick?pick[1]+': '+vars(t,A)[pick[2]]:'';
+}
+function asText(t,A){return (A[0]||STACKS[t].name)+'\n\n'+STACKS[t].Q.map((q,n)=>(n+1)+'. '+fill(q,t,A)+'\n'+shown(n,t,A)).join('\n\n');}
+let chain=Promise.resolve();const timers={};
+function setStatus(s,bad){const e=$('status');e.textContent=s;e.className=bad?'bad':'';}
+const NOTSAVED='NOT SAVED. Check your connection.';
+function pushDraft(t,d){
+  d=d||S.d[t];
+  if(!USER||!sb)return Promise.resolve();
+  if(!d.rid&&!d.answers.some(x=>x&&String(x).trim()))return Promise.resolve();
+  setStatus('Saving...');
+  chain=chain.then(async()=>{
+    const row={type:t,title:String(d.answers[0]||'').slice(0,200),answers:d.answers,done:!!d.done,pos:d.i|0,updated_at:new Date().toISOString()};
+    let r;
+    if(d.rid)r=await sb.from('stacks').update(row).eq('id',d.rid);
+    else{r=await sb.from('stacks').insert(row).select('id,created_at').single();if(!r.error&&r.data){d.rid=r.data.id;d.at=r.data.created_at;}}
+    if(r.error)setStatus(NOTSAVED,true);else setStatus('Saved');
+  }).catch(()=>setStatus(NOTSAVED,true));
+  return chain;
+}
+function queueDraft(t){clearTimeout(timers[t]);timers[t]=setTimeout(()=>pushDraft(t),1200);}
+function flushDraft(t){clearTimeout(timers[t]);return pushDraft(t);}
+function save(){if(S.view==='run'&&S.type)queueDraft(S.type);}
+function saveCore(day){
+  if(!USER||!sb)return;
+  setStatus('Saving...');
+  chain=chain.then(async()=>{
+    const r=await sb.from('core4').upsert({user_id:USER.id,day:day,items:S.core[day]||{},updated_at:new Date().toISOString()},{onConflict:'user_id,day'});
+    if(r.error)setStatus(NOTSAVED,true);else setStatus('Saved');
+  }).catch(()=>setStatus(NOTSAVED,true));
+}
+function syncHistory(t){
+  const d=S.d[t];if(!d.rid)return;
+  const rec=S.history.find(h=>h.id===d.rid);
+  if(d.done){if(rec)rec.answers=d.answers.slice();else S.history.push({id:d.rid,type:t,at:d.at||new Date().toISOString(),answers:d.answers.slice()});}
+  else if(rec)S.history=S.history.filter(h=>h!==rec);
+}
+function keep(){if(S.view==='run'&&!D().done&&!isChoice(S.type,D().i))D().answers[D().i]=$('a').value;save();}
+function fmtDate(s){try{return new Date(s).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'})}catch(e){return s}}
+
+const pad=n=>(n<10?'0':'')+n;
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2]);};
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x;};
+const c4count=day=>{const o=S.core[day]||{};return C4IDS.filter(k=>o[k]).length;};
+
+function reviewInto(el,t,A){
+  el.textContent='';
+  STACKS[t].Q.forEach((q,n)=>{
+    const e=document.createElement('div'),a=document.createElement('p'),b=document.createElement('p');
+    a.className='rq';b.className='ra';
+    a.textContent=(n+1)+'. '+fill(q,t,A);b.textContent=shown(n,t,A);
+    e.append(a,b);el.append(e);
+  });
+}
+function tile(c,name,sub,fn){
+  const b=document.createElement('button'),n=document.createElement('b'),s=document.createElement('small');
+  n.textContent=name;s.textContent=sub;b.append(n,s);b.onclick=fn;c.append(b);
+}
+function goto(view,type){keep();S.view=view;S.type=type||null;save();render();window.scrollTo(0,0);}
+
+function renderHome(){
+  const c=$('picks');c.textContent='';
+  Object.entries(STACKS).forEach(([id,t])=>{
+    const d=S.d[id];
+    tile(c,t.name,t.Q.length+' questions. '+(d.done?'Last one complete. Tap to review or start a new one.':d.answers.some(x=>x&&String(x).trim())?'In progress, question '+(d.i+1)+'.':'Not started.'),()=>goto('run',id));
+  });
+  const today=iso(new Date());
+  tile(c,'Core 4','Today: '+(c4count(today)/2)+' of 4.',()=>{S.c4day=null;goto('core4');});
+  tile(c,'My Stacks',S.history.length+' saved.',()=>goto('history'));
+  tile(c,'How to Stack','Short guide (draft).',()=>goto('guide'));
+}
+function renderRun(){
+  const Q=T().Q,d=D(),t=S.type;
+  if(d.done){
+    $('count').textContent='Complete';$('fill').style.width='100%';
+    $('dtitle').textContent=d.answers[0]||T().name;
+    reviewInto($('review'),t,d.answers);
+    return;
+  }
+  const i=d.i;
+  $('count').textContent='Question '+(i+1)+' of '+Q.length;
+  $('fill').style.width=(i/Q.length*100)+'%';
+  $('section').textContent=T().SECTIONS.filter(s=>s[0]<=i).pop()[1];
+  $('q').textContent=fill(Q[i],t,d.answers);
+  const isChoose=i===T().choose,ch=isChoice(t,i),H=T().HELP[i];
+  $('a').hidden=ch;$('choices').hidden=!ch;$('hint').hidden=ch;
+  $('help').hidden=!H;$('help').open=false;$('helptext').textContent=H||'';
+  const c=$('choices');c.textContent='';
+  if(ch&&!isChoose){
+    c.className='two';
+    T().OPTS[i].forEach(o=>{
+      const b=document.createElement('button');b.textContent=o;
+      if(d.answers[i]===o)b.className='on';
+      b.onclick=()=>{d.answers[i]=o;save();render();};
+      c.append(b);
+    });
+  }else if(isChoose){
+    const v=vars(t,d.answers);c.className='';
+    STORIES.forEach(([id,label,key])=>{
+      const b=document.createElement('button'),x=document.createElement('b');
+      x.textContent=label.toUpperCase();b.append(x,document.createTextNode(v[key]||'(no answer given)'));
+      if(d.answers[i]===id)b.className='on';
+      b.onclick=()=>{d.answers[i]=id;save();render();};
+      c.append(b);
+    });
+  }else{
+    $('a').value=d.answers[i]||'';
+    $('a').focus();
+  }
+  $('back').disabled=i===0;
+  $('next').textContent=i===Q.length-1?'Finish':'Next';
+  ready();
+}
+function renderHistory(){
+  const c=$('hlist');c.textContent='';
+  $('hempty').hidden=S.history.length>0;
+  S.history.slice().sort((a,b)=>String(b.at).localeCompare(String(a.at))).forEach(h=>{
+    tile(c,h.answers[0]||STACKS[h.type].name,STACKS[h.type].name+', '+fmtDate(h.at),()=>{S.hist=h.id;goto('hview');});
+  });
+}
+function renderHview(){
+  const h=S.history.find(x=>x.id===S.hist);
+  if(!h){S.view='history';return render();}
+  $('title').textContent=STACKS[h.type].name;
+  $('htitle').textContent=h.answers[0]||STACKS[h.type].name;
+  $('hsub').textContent='Completed '+fmtDate(h.at);
+  delete $('hdel').dataset.sure;$('hdel').textContent='Delete';
+  reviewInto($('hreview'),h.type,h.answers);
+}
+function renderCore(){
+  const today=iso(new Date()),sel=S.c4day&&S.c4day<=today?S.c4day:today;
+  const dt=parse(sel),mon=addDays(dt,-((dt.getDay()+6)%7));
+  const days=[0,1,2,3,4,5,6].map(n=>iso(addDays(mon,n)));
+  const n=c4count(sel);
+  const sc=$('c4score');sc.textContent=(n/2)+' ';const sm=document.createElement('small');sm.textContent='/ 4';sc.append(sm);
+  const cd=$('c4date');cd.textContent='';const b=document.createElement('b');
+  b.textContent=dt.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+(sel===today?' (today)':'');
+  cd.append(b,document.createTextNode(mon.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' to '+addDays(mon,6).toLocaleDateString(undefined,{month:'short',day:'numeric'})));
+  const dd=$('c4days');dd.textContent='';
+  const prev=document.createElement('button');prev.className='wk';prev.textContent='<';prev.setAttribute('aria-label','Previous week');
+  prev.onclick=()=>{S.c4day=iso(addDays(dt,-7));save();render();};dd.append(prev);
+  ['M','T','W','Th','F','Sa','Su'].forEach((L,k)=>{
+    const x=document.createElement('button');x.textContent=L;
+    x.className=(days[k]===sel?'sel ':'')+(c4count(days[k])===8?'full':'');
+    x.disabled=days[k]>today;
+    x.onclick=()=>{S.c4day=days[k];save();render();};dd.append(x);
+  });
+  const next=document.createElement('button');next.className='wk';next.textContent='>';next.setAttribute('aria-label','Next week');
+  next.disabled=iso(addDays(mon,7))>today;
+  next.onclick=()=>{const t2=iso(addDays(dt,7));S.c4day=t2>today?today:t2;save();render();};dd.append(next);
+  const rows=$('c4rows');rows.textContent='';
+  const o=S.core[sel]||{};
+  C4.forEach(([name,items])=>{
+    const r=document.createElement('div'),l=document.createElement('span');r.className='dom';l.textContent=name;r.append(l);
+    items.forEach(([id,label,hint])=>{
+      const x=document.createElement('button'),s=document.createElement('small');
+      x.textContent=label;s.textContent=hint;x.append(s);
+      if(o[id])x.className='on';
+      x.setAttribute('aria-pressed',o[id]?'true':'false');
+      x.onclick=()=>{const c=S.core[sel]||(S.core[sel]={});if(c[id])delete c[id];else c[id]=1;saveCore(sel);render();};
+      r.append(x);
+    });
+    rows.append(r);
+  });
+  for(let k=0;k<8;k++)$('p'+k).setAttribute('class',k<n?'p on':'p');
+  $('figword').textContent=n===8?DONEWORD:n+' of 8';
+  const tot=days.reduce((a,d)=>a+c4count(d),0)/2;
+  const wt=$('wktotal');wt.textContent=tot+' ';const ws=document.createElement('small');ws.textContent='/ 28 points';wt.append(ws);
+  const bars=$('wkbars'),labs=$('wklabels');bars.textContent='';labs.textContent='';
+  days.forEach((d,k)=>{
+    const w=document.createElement('div'),f=document.createElement('i');f.style.height=(c4count(d)/8*100)+'%';w.append(f);bars.append(w);
+    const l=document.createElement('div');l.textContent=['M','T','W','Th','F','Sa','Su'][k]+' '+(c4count(d)/2);labs.append(l);
+  });
+}
+const TITLES={home:'Stacks',history:'My Stacks',core4:'Core 4',guide:'How to Stack'};
+function render(){
+  const v=S.view,run=v==='run';
+  if(run&&!STACKS[S.type]){S.view='home';return render();}
+  $('home').hidden=v!=='home';$('homebtn').hidden=v==='home'||!USER;
+  $('run').hidden=!run||D().done;$('done').hidden=!run||!D().done;
+  $('history').hidden=v!=='history';$('hview').hidden=v!=='hview';
+  $('core4').hidden=v!=='core4';$('guide').hidden=v!=='guide';
+  $('bar').hidden=!run;
+  $('title').textContent=run?T().name:(TITLES[v]||'Stacks');
+  $('count').textContent=v==='home'?'Test build':'';
+  if(v==='home')renderHome();
+  else if(run)renderRun();
+  else if(v==='history')renderHistory();
+  else if(v==='hview')renderHview();
+  else if(v==='core4')renderCore();
+}
+function ready(){
+  const d=D(),ok=isChoice(S.type,d.i)?!!d.answers[d.i]:$('a').value.trim()!=='';
+  $('next').disabled=!ok;
+}
+function go(n){
+  keep();const d=D(),t=S.type;
+  if(n>0&&$('next').disabled)return;
+  if(n>0&&d.i===T().Q.length-1){d.done=true;flushDraft(t).then(()=>{syncHistory(t);});}
+  else d.i=Math.max(0,d.i+n);
+  save();render();window.scrollTo(0,0);
+}
+async function copyText(btn,text){
+  const was=btn.textContent;
+  try{await navigator.clipboard.writeText(text);btn.textContent='Copied';}
+  catch(e){btn.textContent='Copy failed';}
+  setTimeout(()=>btn.textContent=was,1500);
+}
+let LOGO=null;
+try{fetch('logo_white.png').then(r=>r.blob()).then(b=>{const fr=new FileReader();fr.onload=()=>{LOGO=fr.result;};fr.readAsDataURL(b);}).catch(()=>{});}catch(e){}
+function buildPdf(JsPDF,t,A,at,logo){
+  const doc=new JsPDF({unit:'pt',format:'letter'}),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),M=54,CW=W-2*M;
+  const RED=[200,16,46],INK=[17,17,17],GRAY=[102,102,102];
+  const clean=s=>String(s==null?'':s).replace(/[\u2018\u2019\u201A\u2032]/g,"'").replace(/[\u201C\u201D\u201E\u2033]/g,'"').replace(/[\u2013\u2014\u2212]/g,'-').replace(/\u2026/g,'...').replace(/\u00A0/g,' ').replace(/[^\x09\x0A\x20-\x7E\xA1-\xFF]/g,'').trim();
+  const a=n=>clean(A[n]);
+  let y=0;
+  const setF=(font,style,size,color)=>{doc.setFont(font,style);doc.setFontSize(size);doc.setTextColor.apply(doc,color||INK);};
+  const need=h=>{if(y+h>H-M-14){doc.addPage();y=M+6;return true;}return false;};
+  const kicker=(text,x,yy,color)=>{setF('helvetica','bold',8,color||RED);doc.text(clean(text).toUpperCase(),x,yy,{charSpace:1.4});};
+  const wrap=(text,w)=>doc.splitTextToSize(clean(text)||'-',w);
+  const flow=(text,o)=>{
+    setF(o.font||'times',o.style||'normal',o.size,o.color);
+    wrap(text,o.w||CW).forEach(line=>{need(o.lead);y+=o.lead;setF(o.font||'times',o.style||'normal',o.size,o.color);doc.text(line,o.x||M,y);});
+    y+=o.gap||0;
+  };
+  const measure=(text,o)=>{setF(o.font||'times',o.style||'normal',o.size);return wrap(text,o.w).length*o.lead;};
+  // one or two boxes side by side: [{label,text,fill,color,labelColor,style,size,lead}]
+  const boxes=(arr,gap)=>{
+    const n=arr.length,g=14,bw=(CW-g*(n-1))/n,pad=14;
+    arr.forEach(b=>{b.size=b.size||12;b.lead=b.lead||b.size*1.35;b.h=pad+12+measure(b.text,{style:b.style,size:b.size,lead:b.lead,w:bw-2*pad})+pad;});
+    const hh=Math.max.apply(null,arr.map(b=>b.h));
+    if(hh>H-2*M-30){arr.forEach(b=>{need(30);y+=16;kicker(b.label,M,y,RED);y+=4;flow(b.text,{style:b.style,size:b.size,lead:b.lead,gap:10});});return;}
+    need(hh+4);
+    arr.forEach((b,k)=>{
+      const x=M+k*(bw+g);
+      doc.setFillColor.apply(doc,b.fill);doc.rect(x,y,bw,hh,'F');
+      if(b.bar){doc.setFillColor.apply(doc,RED);doc.rect(x,y,4,hh,'F');}
+      kicker(b.label,x+pad,y+pad+7,b.labelColor||RED);
+      setF('times',b.style||'normal',b.size,b.color||INK);
+      let yy=y+pad+12;
+      wrap(b.text,bw-2*pad).forEach(line=>{yy+=b.lead;doc.text(line,x+pad,yy);});
+    });
+    y+=hh+(gap==null?16:gap);
+  };
+  const mega=t==='mega',v=vars(t,A),name=STACKS[t].name;
+  // ---- cover band
+  doc.setFillColor(17,17,17);doc.rect(0,0,W,132,'F');
+  doc.setFillColor.apply(doc,RED);doc.rect(0,132,W,5,'F');
+  if(logo){try{doc.addImage(logo,'PNG',M,34,167,64);}catch(e){logo=null;}}
+  if(!logo){setF('times','bold',20,[255,255,255]);doc.text('THE INFINITE COLLECTIVE',M,74);}
+  setF('helvetica','bold',11,[255,255,255]);{const s=name.toUpperCase();doc.text(s,W-M-doc.getTextWidth(s)-2.2*(s.length-1),62,{charSpace:2.2});}
+  setF('helvetica','normal',9.5,[190,190,190]);doc.text(clean(fmtDate(at||new Date().toISOString())),W-M,80,{align:'right'});
+  y=172;
+  const tags=mega?['Core 4: '+(a(1)||'-'),'Stacking: '+(a(2)||'-')]:['Core 4: '+(a(1)||'-'),'Grateful for: '+(a(2)||'-')];
+  kicker(tags.join('   |   '),M,y);y+=8;
+  flow(a(0)||name,{style:'bold',size:32,lead:35,gap:6});
+  if(mega&&a(3))flow(a(3),{style:'italic',size:13,lead:17,color:GRAY,gap:6});
+  y+=14;
+  // ---- the lesson, pull quote
+  const lesson=mega?a(34):a(6);
+  if(lesson){
+    const lh=measure(lesson,{style:'bolditalic',size:21,lead:26,w:CW-24});
+    need(lh+34);
+    const top=y;
+    kicker('The lesson',M+24,y+8);y+=14;
+    setF('times','bolditalic',21,INK);
+    wrap(lesson,CW-24).forEach(line=>{y+=26;doc.text(line,M+24,y);});
+    y+=8;
+    doc.setFillColor.apply(doc,RED);doc.rect(M,top,5,y-top,'F');
+    y+=22;
+  }
+  if(mega){
+    const pick=STORIES.find(s=>s[0]===A[31]);
+    boxes([{label:'The story I was telling',text:a(11),fill:[242,242,242],style:'italic',size:12.5},
+           {label:'The story I chose'+(pick?' ('+pick[1].replace(' Story','').replace(' Version','')+')':''),text:v.chosenVersion,fill:[251,233,235],style:'bold',size:12.5,bar:true}]);
+    boxes([{label:'Feeling going in',text:a(4),fill:[242,242,242],size:11.5},{label:'Feeling coming out',text:a(41),fill:[242,242,242],size:11.5}]);
+    need(60);kicker('What I want',M,y+8);y+=12;flow(a(18),{size:12.5,lead:17,gap:22});
+    need(60);kicker('The revelation',M,y+8);y+=12;flow(a(39),{size:12.5,lead:17,gap:24});
+    boxes([{label:'The one action',text:a(42),fill:[17,17,17],color:[255,255,255],labelColor:[240,90,110],style:'bold',size:16,lead:21}],0);
+  }else{
+    boxes([{label:'The story',text:a(3),fill:[242,242,242],size:12.5}]);
+    boxes([{label:'What I feel',text:a(4),fill:[251,233,235],style:'bold',size:13,bar:true}]);
+    need(60);kicker('What rises in me',M,y+8);y+=12;flow(a(5),{size:12.5,lead:17,gap:24});
+    boxes([{label:'Insights and revelations',text:a(7),fill:[17,17,17],color:[255,255,255],labelColor:[240,90,110],style:'bold',size:15,lead:20}],0);
+  }
+  // ---- the full stack
+  doc.addPage();y=M;
+  kicker(name+'  |  every question, every answer',M,y+8,GRAY);y+=18;
+  flow('The Full Stack',{style:'bold',size:26,lead:28,gap:4});
+  doc.setFillColor.apply(doc,RED);doc.rect(M,y+4,60,4,'F');y+=22;
+  const secs=STACKS[t].SECTIONS;
+  STACKS[t].Q.forEach((q,n)=>{
+    const s=secs.find(x=>x[0]===n);
+    if(s&&secs.length>1){
+      need(70);y+=14;
+      doc.setDrawColor(210,210,210);doc.setLineWidth(.6);doc.line(M,y,W-M,y);y+=6;
+      kicker(s[1],M,y+10);y+=18;
+    }
+    const qt=(n+1)+'.  '+clean(fill(q,t,A));
+    need(measure(qt,{font:'helvetica',style:'bold',size:9,lead:12.5,w:CW})+18);
+    flow(qt,{font:'helvetica',style:'bold',size:9,lead:12.5,color:[85,85,85],gap:1});
+    flow(shown(n,t,A),{size:12,lead:16,gap:11});
+  });
+  // ---- footers
+  const N=doc.getNumberOfPages();
+  for(let p=1;p<=N;p++){
+    doc.setPage(p);
+    doc.setDrawColor.apply(doc,RED);doc.setLineWidth(1);doc.line(M,H-40,W-M,H-40);
+    setF('helvetica','bold',7,INK);doc.text('THE INFINITE COLLECTIVE',M,H-28,{charSpace:1.4});
+    setF('helvetica','normal',7.5,GRAY);
+    const ti=clean(A[0]||name);doc.text(ti.length>60?ti.slice(0,57)+'...':ti,W/2,H-28,{align:'center'});
+    doc.text(p+' / '+N,W-M,H-28,{align:'right'});
+  }
+  return doc;
+}
+async function savePdf(btn,t,A,at){
+  const was=btn.textContent;
+  const done=m=>{btn.textContent=m;setTimeout(()=>btn.textContent=was,2500);};
+  try{
+    if(!window.jspdf)return done('PDF tool did not load');
+    const doc=buildPdf(window.jspdf.jsPDF,t,A,at,LOGO);
+    const slug=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,60);
+    const filename=slug(STACKS[t].name)+'_'+(slug(A[0])||'stack')+'_'+iso(new Date(at||Date.now()))+'.pdf';
+    const blob=doc.output('blob');
+    const dl=await (window.claude&&window.claude.use?window.claude.use('downloads'):null);
+    if(dl){await dl.save({filename,data:blob});return done('Saved');}
+    const el=document.createElement('a');el.href=URL.createObjectURL(blob);el.download=filename;el.click();done('Saved');
+  }catch(e){done(e&&e.code==='declined'?'Download cancelled':'Could not save here. Use Copy.');}
+}
+$('pdf').onclick=()=>{const d=D();savePdf($('pdf'),S.type,d.answers,d.at);};
+$('hpdf').onclick=()=>{const h=S.history.find(x=>x.id===S.hist);if(h)savePdf($('hpdf'),h.type,h.answers,h.at);};
+$('a').addEventListener('input',()=>{keep();ready();});
+$('a').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();go(1);}});
+$('next').onclick=()=>go(1);
+$('back').onclick=()=>go(-1);
+$('homebtn').onclick=()=>goto('home');
+$('edit').onclick=()=>{D().done=false;D().i=T().Q.length-1;syncHistory(S.type);save();render();};
+$('fresh').onclick=()=>{S.d[S.type]=blank();save();render();};
+$('copy').onclick=()=>copyText($('copy'),asText(S.type,D().answers));
+$('hback').onclick=()=>goto('history');
+$('hcopy').onclick=()=>{const h=S.history.find(x=>x.id===S.hist);if(h)copyText($('hcopy'),asText(h.type,h.answers));};
+$('hdel').onclick=()=>{
+  const b=$('hdel');
+  if(b.dataset.sure){
+    const gone=S.hist;S.history=S.history.filter(x=>x.id!==gone);
+    Object.keys(S.d).forEach(t=>{if(S.d[t].rid===gone)S.d[t]=blank();});
+    if(sb){setStatus('Saving...');chain=chain.then(async()=>{const r=await sb.from('stacks').delete().eq('id',gone);if(r.error)setStatus(NOTSAVED,true);else setStatus('Saved');}).catch(()=>setStatus(NOTSAVED,true));}
+    S.hist=null;S.view='history';save();render();
+  }else{b.dataset.sure='1';b.textContent='Tap again to delete for good';}
+};
+function authMsg(m){$('authmsg').textContent=m||'';}
+function showAuth(m){
+  USER=null;$('app').hidden=true;$('reset').hidden=true;$('auth').hidden=false;
+  $('who').hidden=true;$('homebtn').hidden=true;setStatus('');authMsg(m);
+}
+async function enter(user){
+  if(USER&&USER.id===user.id)return;
+  USER=user;$('auth').hidden=true;$('reset').hidden=true;$('who').hidden=false;$('whoemail').textContent=user.email||'';
+  ['home','run','done','history','hview','core4','guide','bar'].forEach(k=>$(k).hidden=true);
+  $('app').hidden=false;$('title').textContent='Loading your Stacks...';$('count').textContent='';
+  const [a,b]=await Promise.all([
+    sb.from('stacks').select('id,type,answers,done,pos,created_at').order('updated_at',{ascending:false}),
+    sb.from('core4').select('day,items')]);
+  if(a.error||b.error){USER=null;return showAuth('Could not load your data. Check your connection and sign in again.');}
+  S={view:'home',type:null,d:{mega:blank(),gratitude:blank()},history:[],core:{},c4day:null,hist:null};
+  (a.data||[]).forEach(r=>{
+    if(!STACKS[r.type])return;
+    const A=Array.isArray(r.answers)?r.answers.map(x=>x==null?'':x):[];
+    if(r.done)S.history.push({id:r.id,type:r.type,at:r.created_at,answers:A});
+    else if(!S.d[r.type].rid)S.d[r.type]={i:Math.min(r.pos|0,STACKS[r.type].Q.length-1),answers:A,done:false,rid:r.id,at:r.created_at};
+  });
+  (b.data||[]).forEach(r=>{S.core[r.day]=r.items&&typeof r.items==='object'?r.items:{};});
+  render();
+}
+$('authform').addEventListener('submit',async e=>{
+  e.preventDefault();authMsg('Signing in...');
+  const r=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value});
+  if(r.error)authMsg(/confirm/i.test(r.error.message)?'Confirm your email first. Check your inbox for the link.':'That email and password did not work.');
+  else $('pw').value='';
+});
+$('signup').onclick=async()=>{
+  const email=$('email').value.trim(),password=$('pw').value;
+  if(!email||password.length<8)return authMsg('Enter your email and a password of at least 8 characters, then tap Create account.');
+  authMsg('Creating your account...');
+  const r=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});
+  if(r.error)authMsg(r.error.message);
+  else if(!r.data.session)authMsg('Almost there. Check your email and click the link to confirm, then sign in here.');
+  $('pw').value='';
+};
+$('forgot').onclick=async()=>{
+  const email=$('email').value.trim();
+  if(!email)return authMsg('Type your email above first, then tap Forgot password.');
+  const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+  authMsg(r.error?r.error.message:'If that email has an account, a reset link is on its way.');
+};
+$('resetform').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const r=await sb.auth.updateUser({password:$('newpw').value});
+  $('newpw').value='';
+  if(r.error){$('resetmsg').textContent=r.error.message;return;}
+  $('reset').hidden=true;
+  const s=await sb.auth.getSession();if(s.data.session)enter(s.data.session.user);
+});
+$('signout').onclick=async()=>{if(S.type)await flushDraft(S.type);await chain;await sb.auth.signOut();};
+addEventListener('pagehide',()=>{if(S.view==='run'&&S.type){keep();flushDraft(S.type);}});
+if(!sb){$('auth').hidden=false;authMsg('The sign-in service did not load. Check your connection and refresh.');}
+else sb.auth.onAuthStateChange((event,session)=>{
+  setTimeout(()=>{
+    if(event==='PASSWORD_RECOVERY'){$('auth').hidden=true;$('app').hidden=true;$('reset').hidden=false;return;}
+    if(session&&session.user){if(event!=='TOKEN_REFRESHED'&&event!=='USER_UPDATED'&&$('reset').hidden)enter(session.user);}
+    else showAuth(event==='SIGNED_OUT'?'You are signed out.':'');
+  },0);
+});
+</script>
+</body>
+</html>
