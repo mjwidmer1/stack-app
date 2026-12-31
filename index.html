@@ -42,6 +42,9 @@ button:disabled{opacity:.4;cursor:default}
 #status{font-size:12px;color:#9c9}
 #status.bad{color:#ff6b81;font-weight:700}
 </style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="bodyshape"><ellipse cx="100" cy="32" rx="17" ry="21"/><path d="M100 56 L107 56 C107 62 108 66 112 68 C122 72 134 72 143 76 C152 80 157 88 158 98 C160 112 163 126 162 142 C162 158 168 174 168 192 C169 202 169 212 164 218 C160 222 154 220 153 214 C152 206 153 198 153 190 C152 174 148 158 147 142 C146 128 143 114 140 102 C140 122 133 142 130 162 C128 174 131 186 134 198 C138 230 135 262 129 292 C132 314 129 350 123 378 C123 386 128 392 134 398 C136 402 132 405 126 405 L110 405 C106 404 106 398 107 392 C108 386 109 382 109 378 C112 350 112 320 110 296 C109 262 106 234 100 214 Z"/><path d="M 100 56 L 93 56 C 93 62 92 66 88 68 C 78 72 66 72 57 76 C 48 80 43 88 42 98 C 40 112 37 126 38 142 C 38 158 32 174 32 192 C 31 202 31 212 36 218 C 40 222 46 220 47 214 C 48 206 47 198 47 190 C 48 174 52 158 53 142 C 54 128 57 114 60 102 C 60 122 67 142 70 162 C 72 174 69 186 66 198 C 62 230 65 262 71 292 C 68 314 71 350 77 378 C 77 386 72 392 66 398 C 64 402 68 405 74 405 L 90 405 C 94 404 94 398 93 392 C 92 386 91 382 91 378 C 88 350 88 320 90 296 C 91 262 94 234 100 214 Z"/></g>
+<linearGradient id="bodygrad" gradientUnits="userSpaceOnUse" x1="30" y1="0" x2="170" y2="0"><stop offset="0" stop-color="#7d0a1d"/><stop offset=".5" stop-color="#ff3355"/><stop offset="1" stop-color="#7d0a1d"/></linearGradient>
+<linearGradient id="bodyfade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset=".06" stop-color="#fff"/></linearGradient></defs></svg>
 <div id="top"><div><img src="logo_white.png" alt="The Infinite Collective"><span><span id="status"></span><span id="who" hidden><span id="whoemail"></span><button id="signout">Sign out</button></span><button id="homebtn" hidden>Home</button></span></div></div>
 <main>
 <style>
@@ -94,7 +97,7 @@ button:disabled{opacity:.4;cursor:default}
 #hdate{text-align:right;font:500 13px var(--disp);letter-spacing:.1em;color:var(--mute);text-transform:uppercase}
 .panel{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01));border:1px solid var(--line);border-radius:16px;padding:18px}
 .panel::before{content:"";position:absolute;left:14px;right:14px;top:-1px;height:1px;background:linear-gradient(90deg,transparent,rgba(255,77,103,.8),transparent)}
-#hero{display:grid;grid-template-columns:200px 1fr 130px;gap:20px;align-items:center}
+#hero{display:grid;grid-template-columns:200px 1fr 120px;gap:20px;align-items:center}
 #ringwrap{position:relative;width:200px;height:200px;margin:0 auto}
 #ringwrap svg{width:100%;height:100%;transform:rotate(-90deg)}
 #ringbg{fill:none;stroke:#1d2026;stroke-width:10}
@@ -110,8 +113,8 @@ button:disabled{opacity:.4;cursor:default}
 #chips button.on{border-color:#C8102E;background:var(--pick);box-shadow:0 0 14px rgba(200,16,46,.35)}
 #chips button.on i{background:#ff3355;border-color:#ff3355;box-shadow:0 0 8px #ff3355}
 #hfig svg{width:100%;height:auto;display:block}
-#hfig .p{fill:#1f2229;stroke:#1f2229;transition:fill .3s,stroke .3s}
-#hfig .p.on{fill:#C8102E;stroke:#C8102E;filter:drop-shadow(0 0 6px #ff3355)}
+.bbase{fill:#1b1e24}
+.blit{filter:drop-shadow(0 0 7px #ff3355)}
 #hfigword{text-align:center;font:700 12px var(--disp);letter-spacing:.16em;color:var(--link);min-height:18px;margin-top:4px}
 #stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
 .stat b{display:block;font:700 34px/1.1 var(--disp);margin-top:6px}
@@ -165,15 +168,7 @@ button:disabled{opacity:.4;cursor:default}
     <div id="ringwrap"><svg viewBox="0 0 200 200" aria-hidden="true"><circle id="ringbg" cx="100" cy="100" r="86"/><circle id="ring" cx="100" cy="100" r="86"/></svg>
       <div id="ringtxt"><div class="k">Core 4 today</div><div id="ringnum"></div><div class="k" id="ringsub"></div></div></div>
     <div id="chips"></div>
-    <div id="hfig"><svg viewBox="0 0 200 360" role="img" aria-label="Body figure that lights up as Core 4 items are completed">
-        <line id="q0" class="p" x1="84" y1="236" x2="76" y2="340" stroke-width="30" stroke-linecap="round"/>
-        <line id="q1" class="p" x1="116" y1="236" x2="124" y2="340" stroke-width="30" stroke-linecap="round"/>
-        <path id="q2" class="p" d="M72 196 L128 196 L134 226 L66 226 Z" stroke-width="6" stroke-linejoin="round"/>
-        <path id="q3" class="p" d="M69 146 L131 146 L128 190 L72 190 Z" stroke-width="6" stroke-linejoin="round"/>
-        <path id="q4" class="p" d="M62 78 Q100 66 138 78 L132 140 L68 140 Z" stroke-width="6" stroke-linejoin="round"/>
-        <line id="q5" class="p" x1="50" y1="90" x2="24" y2="186" stroke-width="22" stroke-linecap="round"/>
-        <line id="q6" class="p" x1="150" y1="90" x2="176" y2="186" stroke-width="22" stroke-linecap="round"/>
-        <circle id="q7" class="p" cx="100" cy="36" r="24" stroke-width="4"/></svg><div id="hfigword"></div></div>
+    <div id="hfig"><svg viewBox="0 0 200 420" role="img" aria-label="Body figure that fills with light as Core 4 items are completed"><mask id="hmask" maskUnits="userSpaceOnUse" x="0" y="-30" width="200" height="480"><rect id="hlvl" x="0" y="440" width="200" height="480" fill="url(#bodyfade)"/></mask><use href="#bodyshape" class="bbase"/><g mask="url(#hmask)" class="blit"><use href="#bodyshape" fill="url(#bodygrad)"/></g></svg><div id="hfigword"></div></div>
   </div>
   <div id="stats">
     <div class="panel stat"><div class="k">This week</div><b id="swk"></b><div id="mini"></div></div>
@@ -268,8 +263,7 @@ button:disabled{opacity:.4;cursor:default}
 .dom button.on small{color:#fbd}
 #fig{background:#0a0b0d;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
 #fig svg{width:100%;height:auto;display:block}
-#fig .p{fill:#2e2e2e;stroke:#2e2e2e;transition:fill .3s,stroke .3s}
-#fig .p.on{fill:#C8102E;stroke:#C8102E;filter:drop-shadow(0 0 5px #ff3355)}
+
 #figword{color:#fff;font-weight:700;letter-spacing:.12em;font-size:14px;min-height:22px}
 #wk{margin-top:14px}
 #wk h3{margin:0 0 2px;font-size:15px;letter-spacing:.06em;text-transform:uppercase}
@@ -286,16 +280,7 @@ button:disabled{opacity:.4;cursor:default}
   <div id="c4body">
     <div id="c4rows"></div>
     <div id="fig">
-      <svg viewBox="0 0 200 360" role="img" aria-label="Body figure that lights up as Core 4 items are completed">
-        <line id="p0" class="p" x1="84" y1="236" x2="76" y2="340" stroke-width="30" stroke-linecap="round"/>
-        <line id="p1" class="p" x1="116" y1="236" x2="124" y2="340" stroke-width="30" stroke-linecap="round"/>
-        <path id="p2" class="p" d="M72 196 L128 196 L134 226 L66 226 Z" stroke-width="6" stroke-linejoin="round"/>
-        <path id="p3" class="p" d="M69 146 L131 146 L128 190 L72 190 Z" stroke-width="6" stroke-linejoin="round"/>
-        <path id="p4" class="p" d="M62 78 Q100 66 138 78 L132 140 L68 140 Z" stroke-width="6" stroke-linejoin="round"/>
-        <line id="p5" class="p" x1="50" y1="90" x2="24" y2="186" stroke-width="22" stroke-linecap="round"/>
-        <line id="p6" class="p" x1="150" y1="90" x2="176" y2="186" stroke-width="22" stroke-linecap="round"/>
-        <circle id="p7" class="p" cx="100" cy="36" r="24" stroke-width="4"/>
-      </svg>
+      <svg viewBox="0 0 200 420" role="img" aria-label="Body figure that fills with light as Core 4 items are completed"><mask id="cmask" maskUnits="userSpaceOnUse" x="0" y="-30" width="200" height="480"><rect id="clvl" x="0" y="440" width="200" height="480" fill="url(#bodyfade)"/></mask><use href="#bodyshape" class="bbase"/><g mask="url(#cmask)" class="blit"><use href="#bodyshape" fill="url(#bodygrad)"/></g></svg>
       <div id="figword"></div>
     </div>
   </div>
@@ -493,6 +478,7 @@ function stackWin(t,d){
   const n=S.history.filter(x=>x.type===t).length+(S.history.some(x=>x.id===d.rid)?0:1);
   celebrate(STACKS[t].name+' #'+n,'Stacked','You did the work.',String(d.answers[t==='mega'?34:6]||'').trim()?'\u201C'+String(d.answers[t==='mega'?34:6]).trim()+'\u201D':'');
 }
+function setBody(id,n){$(id).setAttribute('y',String(n?420-52.5*n-14:440));}
 function firstName(){const e=(USER&&USER.email)||'';const n=e.split('@')[0].split(/[._\-+0-9]/)[0];return n?n.charAt(0).toUpperCase()+n.slice(1):'';}
 function renderHome(){
   const now=new Date(),today=iso(now),hr=now.getHours();
@@ -504,7 +490,7 @@ function renderHome(){
   $('ring').style.strokeDashoffset=String(540.4*(1-n/8));
   const rn=$('ringnum');rn.textContent=(n/2)+' ';const sm=document.createElement('small');sm.textContent='/ 4';rn.append(sm);
   $('ringsub').textContent=n===8?DONEWORD:(8-n)+' to go';
-  for(let k=0;k<8;k++)$('q'+k).setAttribute('class',k<n?'p on':'p');
+  setBody('hlvl',n);
   $('hfigword').textContent=n===8?DONEWORD:'';
   const ch=$('chips');ch.textContent='';
   C4.forEach(([name,items])=>{
@@ -664,7 +650,7 @@ function renderCore(){
     });
     rows.append(r);
   });
-  for(let k=0;k<8;k++)$('p'+k).setAttribute('class',k<n?'p on':'p');
+  setBody('clvl',n);
   $('figword').textContent=n===8?DONEWORD:n+' of 8';
   const tot=days.reduce((a,d)=>a+c4count(d),0)/2;
   const wt=$('wktotal');wt.textContent=tot+' ';const ws=document.createElement('small');ws.textContent='/ 28 points';wt.append(ws);
